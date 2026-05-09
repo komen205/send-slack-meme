@@ -26,6 +26,8 @@ That's it. Claude Code auto-discovers skills in `~/.claude/skills/`. Trigger via
 - "reply to that thread with a meme"
 - "set up an auto-meme bot for my coworkers"
 
+**First-run prompt:** the very first time you trigger the skill, it will ask whether you want **manual only**, **set up the auto-bot now**, or **both**. Your choice is recorded at `~/.claude/skills/send-slack-meme/.setup-complete` and won't be asked again. Re-trigger by deleting that file.
+
 ## Requires
 
 - **Slack MCP connector** ([Anthropic-managed connector](https://claude.ai/customize/connectors)) — provides `slack_search_users` and `slack_send_message`.

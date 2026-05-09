@@ -25,6 +25,43 @@ Load these via ToolSearch if not already available:
 
 (In a remote/scheduled agent context, the Slack MCP tools are namespaced as `mcp__Slack__slack_search_users` / `mcp__Slack__slack_send_message`.)
 
+## First-Time Setup (run before anything else)
+
+On every invocation, FIRST check whether the user has completed first-time setup:
+
+```bash
+test -f ~/.claude/skills/send-slack-meme/.setup-complete && echo CONFIGURED || echo FIRST_RUN
+```
+
+- **Output `CONFIGURED`** → skip to [Which Workflow To Use](#which-workflow-to-use) and route by request phrasing as normal.
+- **Output `FIRST_RUN`** → walk the user through the one-time mode question below before doing anything else.
+
+### First-run prompt
+
+Use `AskUserQuestion` with these exact options (don't paraphrase):
+
+| Header | Mode | Description |
+|--------|------|-------------|
+| Mode | **Manual only — send memes when I ask** | On-demand sends only. You can opt into the auto-bot later by saying "set up auto-meme bot". |
+| Mode | **Set up the auto-bot now (random memes ~2x/week)** | Walk through cron + recipient-domain + gate% and create a scheduled routine. |
+| Mode | **Both — do the current send AND set up the auto-bot** | Run the manual send first, then guide auto-bot setup. |
+
+After the user answers, write the marker so we don't re-ask:
+
+```bash
+echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) mode=<chosen-mode>" \
+  > ~/.claude/skills/send-slack-meme/.setup-complete
+```
+
+Then dispatch:
+- **Manual only** → run the [Manual Workflow](#manual-workflow-one-off-send) for whatever the user originally asked. Don't bring up auto-bot again.
+- **Auto-bot now** → run the [Auto-Schedule setup](#auto-schedule-random-meme-delivery-bot). If the user *also* asked for a manual send in the same message, do that first.
+- **Both** → manual flow first, then auto-bot setup.
+
+The marker is a one-time gate; after first run, request phrasing alone decides manual vs. auto (see table below). To re-trigger the prompt, the user can `rm ~/.claude/skills/send-slack-meme/.setup-complete`.
+
+> **Note for scheduled-agent context:** if you're running as the auto-bot routine itself, this section does not apply — your prompt is self-contained and you should skip directly to your assigned task. The `.setup-complete` marker only exists in the human user's local `~/.claude/`, not in the remote agent environment.
+
 ## Which Workflow To Use
 
 | User intent | Workflow | Section |
